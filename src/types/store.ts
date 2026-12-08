@@ -118,12 +118,36 @@ export interface OrderRecord {
   pickupTime: string;
   status: OrderStatus;
   paymentStatus: "pending" | "paid" | "refunded";
+  stripeSessionId?: string;
+  stripePaymentIntentId?: string;
+  pickupTimeId?: string;
   subtotal: number;
   tax: number;
   total: number;
   specialInstructions?: string;
   items: OrderItemRecord[];
   createdAt: string;
+}
+
+export interface BakerySettings {
+  aboutHeadline: string;
+  aboutParagraphs: string[];
+  contactEmail: string;
+  instagramHandle: string;
+  taxRate: number;
+}
+
+export interface AnalyticsSummary {
+  totalSales: number;
+  paidOrderCount: number;
+  averageOrderValue: number;
+  repeatCustomers: number;
+  uniqueCustomers: number;
+  mostPopularCookie: { name: string; quantity: number; revenue: number } | null;
+  leastPopularCookie: { name: string; quantity: number; revenue: number } | null;
+  productBreakdown: { name: string; quantity: number; revenue: number }[];
+  weeklySales: { label: string; orders: number; revenue: number }[];
+  monthlySales: { label: string; orders: number; revenue: number }[];
 }
 
 export interface OrderConfirmationData {

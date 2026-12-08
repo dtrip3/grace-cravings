@@ -69,6 +69,25 @@ export function AdminOrdersClient({
     }
   };
 
+  const handleRefund = async (id: string) => {
+    setUpdatingId(id);
+    try {
+      const res = await fetch("/api/admin/orders/refund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOrders((prev) =>
+          prev.map((o) => (o.id === id ? data.order : o))
+        );
+      }
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -165,21 +184,33 @@ export function AdminOrdersClient({
                   <span className="font-display text-xl font-extrabold text-cocoa">
                     ${order.total.toFixed(2)}
                   </span>
-                  <select
-                    value={order.status}
-                    disabled={updatingId === order.id}
-                    onChange={(e) =>
-                      handleStatusChange(order.id, e.target.value as OrderStatus)
-                    }
-                    aria-label={`Update status for ${order.orderNumber}`}
-                    className="rounded-xl border border-cocoa/20 bg-cream px-3 py-1.5 text-xs font-bold text-cocoa focus:border-cocoa focus:outline-none"
-                  >
-                    {ALL_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={order.status}
+                      disabled={updatingId === order.id}
+                      onChange={(e) =>
+                        handleStatusChange(order.id, e.target.value as OrderStatus)
+                      }
+                      aria-label={`Update status for ${order.orderNumber}`}
+                      className="rounded-xl border border-cocoa/20 bg-cream px-3 py-1.5 text-xs font-bold text-cocoa focus:border-cocoa focus:outline-none"
+                    >
+                      {ALL_STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                    {order.paymentStatus === "paid" && (
+                      <button
+                        type="button"
+                        disabled={updatingId === order.id}
+                        onClick={() => handleRefund(order.id)}
+                        className="rounded-xl border border-cocoa/25 bg-rose/35 px-3 py-1.5 text-xs font-bold text-cocoa transition hover:bg-rose/60 disabled:opacity-50"
+                      >
+                        Issue Refund
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 

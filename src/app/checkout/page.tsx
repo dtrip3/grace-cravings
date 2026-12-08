@@ -95,7 +95,15 @@ export default function CheckoutPage() {
         JSON.stringify(data.confirmation)
       );
       clearCart();
-      router.push("/order-confirmation");
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      router.push(
+        `/order-confirmation?order=${encodeURIComponent(
+          data.confirmation.orderNumber
+        )}`
+      );
     } catch {
       setError("Network error while submitting your preorder. Please try again.");
       setSubmitting(false);

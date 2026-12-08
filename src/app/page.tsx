@@ -5,6 +5,7 @@ import { FeaturedCookiesSection } from "@/components/FeaturedCookiesSection";
 import { AboutSection } from "@/components/AboutSection";
 import { PickupInfoSection } from "@/components/PickupInfoSection";
 import {
+  getBakerySettings,
   getProducts,
   getScheduleSettings,
 } from "@/lib/store-repository";
@@ -12,9 +13,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [products, schedule] = await Promise.all([
+  const [products, schedule, settings] = await Promise.all([
     getProducts(),
     getScheduleSettings(),
+    getBakerySettings(),
   ]);
 
   return (
@@ -22,7 +24,10 @@ export default async function HomePage() {
       <HeroSection />
       <PreorderStatusSection config={schedule.evaluated} />
       <FeaturedCookiesSection products={products} />
-      <AboutSection />
+      <AboutSection
+        headline={settings.aboutHeadline}
+        paragraphs={settings.aboutParagraphs}
+      />
       <PickupInfoSection
         slots={schedule.pickupSlots}
         pickupHours={schedule.recurringSchedule.pickupHours}

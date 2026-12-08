@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Calendar, CheckCircle2, Clock, Hash, Mail } from "lucide-react";
 import { OrderConfirmationData } from "@/types/store";
 
-export default function OrderConfirmationPage() {
+function OrderConfirmationContent() {
+  const searchParams = useSearchParams();
+  const orderQuery = searchParams.get("order");
   const [order, setOrder] = useState<OrderConfirmationData | null>(null);
 
   useEffect(() => {
@@ -17,7 +20,20 @@ export default function OrderConfirmationPage() {
     } catch {
       // Ignore storage errors
     }
-  }, []);
+
+    if (orderQuery) {
+      fetch(`/api/orders/lookup?order=${encodeURIComponent(orderQuery)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.confirmation) {
+            setOrder(data.confirmation);
+          }
+        })
+        .catch(() => {
+          // Keep sessionStorage fallback
+        });
+    }
+  }, [orderQuery]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-20">
@@ -75,7 +91,7 @@ export default function OrderConfirmationPage() {
                   Order Number
                 </p>
                 <p className="font-display text-sm font-bold text-cocoa">
-                  {order?.orderNumber ?? "GC-PENDING"}
+                  {order?.orderNumber ?? orderQuery ?? "GC-PENDING"}
                 </p>
               </div>
             </div>
@@ -134,5 +150,19 @@ export default function OrderConfirmationPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function OrderConfirmationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-3xl px-4 py-20 text-center text-sm text-cocoa/70">
+          Loading your confirmation...
+        </div>
+      }
+    >
+      <OrderConfirmationContent />
+    </Suspense>
   );
 }

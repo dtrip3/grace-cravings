@@ -4,12 +4,14 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   CalendarClock,
   Cookie,
   ExternalLink,
   LayoutDashboard,
   LogOut,
   PackageCheck,
+  Settings,
 } from "lucide-react";
 
 const ADMIN_TABS = [
@@ -17,6 +19,8 @@ const ADMIN_TABS = [
   { href: "/admin/orders", label: "Orders", icon: PackageCheck },
   { href: "/admin/products", label: "Products", icon: Cookie },
   { href: "/admin/schedule", label: "Schedule", icon: CalendarClock },
+  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 export function AdminNav({ email }: { email: string }) {

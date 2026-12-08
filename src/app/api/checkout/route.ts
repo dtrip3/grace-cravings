@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TAX_RATE } from "@/data/bakery";
+import { sendOrderConfirmationEmail } from "@/lib/email";
 import {
+  attachStripeSessionToOrder,
   createOrder,
   getPickupSlots,
   getPreorderConfig,
   getProducts,
 } from "@/lib/store-repository";
+import { getStripeClient, isStripeConfigured } from "@/lib/stripe";
 import {
   CheckoutCustomerInfo,
   OrderConfirmationData,
   OrderItemRecord,
+  OrderRecord,
 } from "@/types/store";
 
 interface CheckoutRequestBody {
@@ -47,7 +51,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate Sunday pickup date
     const parsedDate = new Date(`${customer.pickupDate}T12:00:00`);
     if (Number.isNaN(parsedDate.getTime()) || parsedDate.getDay() !== 0) {
       return NextResponse.json(
@@ -56,7 +59,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Ensure preorder window is open
     const preorderConfig = await getPreorderConfig();
     if (preorderConfig.state !== "open") {
       return NextResponse.json(
@@ -65,7 +67,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate pickup time slot
     const slots = await getPickupSlots();
     const slot = slots.find((s) => s.id === customer.pickupTimeId);
     if (!slot || !slot.available) {
@@ -130,6 +131,7 @@ export async function POST(request: NextRequest) {
     const total = Number((subtotal + tax).toFixed(2));
 
     const randomCode = Math.floor(1000 + Math.random() * 9000);
+    const orderId = `ord-${Date.now()}`;
     const orderNumber = `GC-${randomCode}`;
     const pickupDateLabel = parsedDate.toLocaleDateString("en-US", {
       weekday: "long",
@@ -137,28 +139,31 @@ export async function POST(request: NextRequest) {
       day: "numeric",
     });
 
-    await createOrder(
-      {
-        id: `ord-${Date.now()}`,
-        orderNumber,
-        customerFirstName: customer.firstName.trim(),
-        customerLastName: customer.lastName.trim(),
-        customerEmail: customer.email.trim(),
-        customerPhone: customer.phone.trim(),
-        pickupDate: customer.pickupDate,
-        pickupDateLabel,
-        pickupTime: slot.time,
-        status: "Paid",
-        paymentStatus: "paid",
-        subtotal,
-        tax,
-        total,
-        specialInstructions: customer.specialInstructions?.trim() || undefined,
-        items: orderItemRecords,
-        createdAt: new Date().toISOString(),
-      },
-      customer.pickupTimeId
-    );
+    const stripeEnabled = isStripeConfigured();
+
+    const orderRecord: OrderRecord = {
+      id: orderId,
+      orderNumber,
+      customerFirstName: customer.firstName.trim(),
+      customerLastName: customer.lastName.trim(),
+      customerEmail: customer.email.trim(),
+      customerPhone: customer.phone.trim(),
+      pickupDate: customer.pickupDate,
+      pickupDateLabel,
+      pickupTime: slot.time,
+      pickupTimeId: customer.pickupTimeId,
+      status: stripeEnabled ? "Pending Payment" : "Paid",
+      paymentStatus: stripeEnabled ? "pending" : "paid",
+      subtotal,
+      tax,
+      total,
+      specialInstructions: customer.specialInstructions?.trim() || undefined,
+      items: orderItemRecords,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Reserve pickup slot immediately in local mode; in Stripe mode, webhook reserves upon payment
+    await createOrder(orderRecord, customer.pickupTimeId, !stripeEnabled);
 
     const confirmation: OrderConfirmationData = {
       orderNumber,
@@ -172,8 +177,65 @@ export async function POST(request: NextRequest) {
       items: validatedItems,
     };
 
+    if (stripeEnabled) {
+      const stripe = getStripeClient();
+      const origin = request.nextUrl.origin;
+      const lineItems = orderItemRecords.map((item) => ({
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: `${item.productName} (${item.variantLabel})`,
+          },
+          unit_amount: Math.round(item.unitPrice * 100),
+        },
+        quantity: item.quantity,
+      }));
+
+      if (tax > 0) {
+        lineItems.push({
+          price_data: {
+            currency: "usd",
+            product_data: { name: "Estimated Taxes" },
+            unit_amount: Math.round(tax * 100),
+          },
+          quantity: 1,
+        });
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        customer_email: orderRecord.customerEmail,
+        line_items: lineItems,
+        metadata: {
+          orderId: orderRecord.id,
+          orderNumber: orderRecord.orderNumber,
+          pickupTimeId: customer.pickupTimeId,
+        },
+        success_url: `${origin}/order-confirmation?order=${encodeURIComponent(
+          orderRecord.orderNumber
+        )}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/checkout?cancelled=1`,
+      });
+
+      await attachStripeSessionToOrder(orderRecord.id, session.id);
+
+      return NextResponse.json({
+        checkoutUrl: session.url,
+        confirmation,
+      });
+    }
+
+    // Local preview mode: send or log confirmation email right away
+    await sendOrderConfirmationEmail(orderRecord);
+
     return NextResponse.json({ confirmation });
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === "SLOT_FULL") {
+      return NextResponse.json(
+        { error: "Sorry, that pickup time slot just filled up." },
+        { status: 409 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to process checkout request." },
       { status: 400 }
