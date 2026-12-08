@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { Product } from "@/types/store";
 import { useCart } from "@/context/CartContext";
 
@@ -27,20 +27,25 @@ export function ProductCard({
       ];
 
   const [selectedVariantId, setSelectedVariantId] = useState(variants[0].id);
+  const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
 
   const selectedVariant =
     variants.find((v) => v.id === selectedVariantId) ?? variants[0];
 
   const handleAdd = () => {
-    addItem({
-      productId: product.id,
-      variantId: selectedVariant.id,
-      name: product.name,
-      variantLabel: selectedVariant.label,
-      unitPrice: selectedVariant.price,
-      image: product.image,
-    });
+    addItem(
+      {
+        productId: product.id,
+        variantId: selectedVariant.id,
+        name: product.name,
+        variantLabel: selectedVariant.label,
+        unitPrice: selectedVariant.price,
+        image: product.image,
+      },
+      quantity
+    );
+    setQuantity(1);
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1200);
   };
@@ -115,26 +120,48 @@ export function ProductCard({
           </div>
         )}
 
-        <button
-          type="button"
-          disabled={product.soldOut}
-          onClick={handleAdd}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-cocoa px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-cocoa-dark disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {product.soldOut ? (
-            <span>Sold Out</span>
-          ) : justAdded ? (
-            <>
-              <Check className="h-4 w-4" />
-              <span>Added to Box</span>
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" />
+        {/* Quantity + Add to Cart */}
+        <div className="mt-5 flex items-center gap-2.5">
+          <div className="inline-flex items-center rounded-full border border-cocoa/20 bg-cream">
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              aria-label={`Decrease ${product.name} quantity`}
+              className="rounded-l-full p-2.5 text-cocoa transition hover:bg-rose/25"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <span className="min-w-6 text-center text-xs font-bold text-cocoa">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+              aria-label={`Increase ${product.name} quantity`}
+              className="rounded-r-full p-2.5 text-cocoa transition hover:bg-rose/25"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={product.soldOut}
+            onClick={handleAdd}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-cocoa px-4 py-2.5 text-sm font-bold text-cream transition hover:bg-cocoa-dark disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {product.soldOut ? (
+              <span>Sold Out</span>
+            ) : justAdded ? (
+              <>
+                <Check className="h-4 w-4" />
+                <span>Added!</span>
+              </>
+            ) : (
               <span>Add to Cart</span>
-            </>
-          )}
-        </button>
+            )}
+          </button>
+        </div>
       </div>
     </article>
   );

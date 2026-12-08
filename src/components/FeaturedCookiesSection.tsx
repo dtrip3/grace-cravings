@@ -1,13 +1,18 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Product } from "@/types/store";
 import { INITIAL_PRODUCTS } from "@/data/bakery";
 import { ProductCard } from "./ProductCard";
 
-export function FeaturedCookiesSection() {
-  const featured = INITIAL_PRODUCTS.filter((p) => p.featured).sort(
-    (a, b) => a.sortOrder - b.sortOrder
-  );
+export function FeaturedCookiesSection({
+  products = INITIAL_PRODUCTS,
+}: {
+  products?: Product[];
+}) {
+  const featured = products
+    .filter((p) => p.featured)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">

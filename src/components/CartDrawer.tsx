@@ -153,15 +153,22 @@ export function CartDrawer() {
               </span>
             </div>
             <p className="mt-1 text-xs text-cocoa/65">
-              Sunday pickup time slot &amp; payment will be completed in Phase 2 checkout.
+              Select your Sunday pickup time at checkout.
             </p>
-            <div className="mt-4 flex flex-col gap-2">
+            <div className="mt-4 flex flex-col gap-2.5">
               <Link
-                href="/menu"
+                href="/checkout"
                 onClick={closeCart}
-                className="inline-flex w-full items-center justify-center rounded-full bg-cocoa px-5 py-3 text-sm font-semibold text-cream transition hover:bg-cocoa-dark"
+                className="inline-flex w-full items-center justify-center rounded-full bg-cocoa px-5 py-3 text-sm font-bold text-cream transition hover:bg-cocoa-dark"
               >
-                Continue Browsing Menu
+                Proceed to Checkout
+              </Link>
+              <Link
+                href="/cart"
+                onClick={closeCart}
+                className="inline-flex w-full items-center justify-center rounded-full border border-cocoa/20 bg-cream-light px-5 py-2.5 text-sm font-semibold text-cocoa transition hover:bg-rose/20"
+              >
+                View Full Cart
               </Link>
             </div>
           </div>

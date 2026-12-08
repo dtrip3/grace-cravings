@@ -95,10 +95,35 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
 ];
 
+export const TAX_RATE = 0.0; // Set to e.g. 0.07 if taxes are added at checkout rather than included
+
+export function getUpcomingSundays(count = 3): { value: string; label: string }[] {
+  const sundays: { value: string; label: string }[] = [];
+  const cursor = new Date();
+  cursor.setHours(12, 0, 0, 0);
+
+  // Move to next Sunday (if today is Sunday, start with next week's Sunday for preorders)
+  const day = cursor.getDay();
+  const daysUntilSunday = day === 0 ? 7 : 7 - day;
+  cursor.setDate(cursor.getDate() + daysUntilSunday);
+
+  for (let i = 0; i < count; i++) {
+    const value = cursor.toISOString().split("T")[0];
+    const label = cursor.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    });
+    sundays.push({ value, label });
+    cursor.setDate(cursor.getDate() + 7);
+  }
+  return sundays;
+}
+
 export const SUNDAY_PICKUP_SLOTS: PickupSlot[] = [
-  { id: "1100", time: "11:00 AM", available: true, remaining: 4 },
-  { id: "1130", time: "11:30 AM", available: true, remaining: 2 },
-  { id: "1200", time: "12:00 PM", available: false, remaining: 0 },
-  { id: "1230", time: "12:30 PM", available: true, remaining: 5 },
-  { id: "1300", time: "1:00 PM", available: true, remaining: 3 },
+  { id: "1100", time: "11:00 AM", maxOrders: 5, currentOrders: 1, available: true, remaining: 4 },
+  { id: "1130", time: "11:30 AM", maxOrders: 5, currentOrders: 3, available: true, remaining: 2 },
+  { id: "1200", time: "12:00 PM", maxOrders: 5, currentOrders: 5, available: false, remaining: 0 },
+  { id: "1230", time: "12:30 PM", maxOrders: 6, currentOrders: 1, available: true, remaining: 5 },
+  { id: "1300", time: "1:00 PM", maxOrders: 5, currentOrders: 2, available: true, remaining: 3 },
 ];

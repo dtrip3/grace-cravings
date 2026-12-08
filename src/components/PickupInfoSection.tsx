@@ -1,8 +1,17 @@
 import React from "react";
 import { Calendar, Clock, Mail, MapPin } from "lucide-react";
+import { PickupSlot } from "@/types/store";
 import { BAKERY_INFO, SUNDAY_PICKUP_SLOTS } from "@/data/bakery";
 
-export function PickupInfoSection() {
+export function PickupInfoSection({
+  slots = SUNDAY_PICKUP_SLOTS,
+  pickupHours = BAKERY_INFO.pickupHours,
+  pickupLocation = BAKERY_INFO.pickupLocation,
+}: {
+  slots?: PickupSlot[];
+  pickupHours?: string;
+  pickupLocation?: string;
+}) {
   return (
     <section id="pickup" className="scroll-mt-20 py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -36,9 +45,7 @@ export function PickupInfoSection() {
                   <p className="font-display text-sm font-bold text-cocoa">
                     Pickup Day &amp; Hours
                   </p>
-                  <p className="mt-0.5 text-xs text-cocoa/80">
-                    {BAKERY_INFO.pickupHours}
-                  </p>
+                  <p className="mt-0.5 text-xs text-cocoa/80">{pickupHours}</p>
                 </div>
               </div>
 
@@ -48,9 +55,7 @@ export function PickupInfoSection() {
                   <p className="font-display text-sm font-bold text-cocoa">
                     Pickup Location
                   </p>
-                  <p className="mt-0.5 text-xs text-cocoa/80">
-                    {BAKERY_INFO.pickupLocation}
-                  </p>
+                  <p className="mt-0.5 text-xs text-cocoa/80">{pickupLocation}</p>
                 </div>
               </div>
             </div>
@@ -81,7 +86,7 @@ export function PickupInfoSection() {
               </p>
 
               <ul className="mt-4 space-y-2.5">
-                {SUNDAY_PICKUP_SLOTS.map((slot) => (
+                {slots.map((slot) => (
                   <li
                     key={slot.id}
                     className="flex items-center justify-between rounded-xl bg-cream-light px-4 py-2.5 text-sm"

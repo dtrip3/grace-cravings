@@ -50,6 +50,11 @@ export function Footer() {
                   Sunday Pickup Information
                 </Link>
               </li>
+              <li>
+                <Link href="/admin/login" className="hover:text-rose transition-colors">
+                  Admin Login
+                </Link>
+              </li>
             </ul>
           </div>
 
