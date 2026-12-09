@@ -27,8 +27,14 @@ export interface LocalStoreData {
   bakerySettings: BakerySettings;
 }
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = process.env.VERCEL
+  ? "/tmp/.data"
+  : path.join(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "grace-cravings-db.json");
+
+const globalForStore = globalThis as typeof globalThis & {
+  __graceCravingsStore?: LocalStoreData;
+};
 
 function buildSeedData(): LocalStoreData {
   const nextSunday = getUpcomingSundays(1)[0] ?? {
@@ -162,19 +168,32 @@ function normalizeStore(raw: Partial<LocalStoreData>): LocalStoreData {
 }
 
 async function readStore(): Promise<LocalStoreData> {
+  if (globalForStore.__graceCravingsStore) {
+    return globalForStore.__graceCravingsStore;
+  }
   try {
     const raw = await fs.readFile(DB_FILE, "utf8");
-    return normalizeStore(JSON.parse(raw) as Partial<LocalStoreData>);
+    const normalized = normalizeStore(
+      JSON.parse(raw) as Partial<LocalStoreData>
+    );
+    globalForStore.__graceCravingsStore = normalized;
+    return normalized;
   } catch {
     const seed = buildSeedData();
+    globalForStore.__graceCravingsStore = seed;
     await writeStore(seed);
     return seed;
   }
 }
 
 async function writeStore(data: LocalStoreData): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+  globalForStore.__graceCravingsStore = data;
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(DB_FILE, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Fallback to in-memory store on read-only filesystems
+  }
 }
 
 export async function getProducts(includeArchived = false) {

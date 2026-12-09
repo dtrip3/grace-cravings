@@ -3,7 +3,9 @@ import path from "path";
 import { Resend } from "resend";
 import { OrderRecord } from "@/types/store";
 
-const EMAIL_LOG_FILE = path.join(process.cwd(), ".data", "sent-emails.json");
+const EMAIL_LOG_FILE = process.env.VERCEL
+  ? "/tmp/.data/sent-emails.json"
+  : path.join(process.cwd(), ".data", "sent-emails.json");
 
 export async function sendOrderConfirmationEmail(order: OrderRecord) {
   const subject = `Grace & Cravings — Order ${order.orderNumber} Confirmed!`;
